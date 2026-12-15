@@ -1,4 +1,4 @@
-const APP_VER = 'v64';
+const APP_VER = 'v65';
 const nowTime12 = () => { const n = new Date(), h = n.getHours(); return ((h % 12) || 12) + ':' + String(n.getMinutes()).padStart(2, '0') + ' ' + (h >= 12 ? 'PM' : 'AM'); };
 const $ = s => document.querySelector(s),
       RM = matchMedia('(prefers-reduced-motion:reduce)');
@@ -257,27 +257,27 @@ function parseYtId(raw) {
 
 /* Verified women-only exercise demo videos */
 const YT = {
-  'Incline Push-ups': 'wfklYv7GDxU',
-  'Doorframe Rows': 'RbFI7Bq13TM',
-  'Pike Push-ups': 'INHxKAxRnv8',
-  'Chair Tricep Dips': '4ua3MzaU0QU',
-  'Superman W-Pulls': 'rRm_bvr1QqU',
-  'Plank Shoulder Taps': 'eT93C-xUZI8',
-  'Bodyweight Squats': 'Qgpxx1Bxmgs',
-  'Reverse Lunges': 'GOc0NtB6yWw',
+  'Incline Push-ups': 'V5WTcSNPqp4',
+  'Doorframe Rows': 'A-KHtfvYf2Q',
+  'Pike Push-ups': '36xpIiwT1W0',
+  'Chair Tricep Dips': 'jDafIn0WMUw',
+  'Superman W-Pulls': 'WizbcCNst1w',
+  'Plank Shoulder Taps': '6NTUnpIMDWU',
+  'Bodyweight Squats': 'SulW5-KMBs8',
+  'Reverse Lunges': 'iHSGEO5Rn50',
   'Single-Leg Glute Bridges': '2sg3vqnE8qE',
-  'Glute Bridge Walkouts': 'PMXCO5VUP9M',
-  'Wall Sit': 'DiaZP1W99cs',
-  'Calf Raises': 'baEXLy09Ncc',
+  'Glute Bridge Walkouts': '4u1rpuxDYd8',
+  'Wall Sit': 'x51GG9ZbghU',
+  'Calf Raises': 'obmtqPrxrrw',
   'Forearm Plank': '6xWUlLvltvQ',
-  'Dead-Bug': 'EnCRVerthTU',
-  'Side Plank': 'sH5PiIUjDW8',
-  'Step Jacks': 'lWMw6uppiFc',
-  'High Knees (or Marching)': 'xNrRKIigeHU',
-  'Russian Twists': '_d5cpAre7_w',
-  'Leisurely walk': 'dK_cxIhqOe8',
-  'Plank to Downward Dog': 'uqcnrfUau3E',
-  'Gentle stretching': 'umTIJMT9Fn0'
+  'Dead-Bug': 'XT4cXlv_MIg',
+  'Side Plank': 'MNceavE3AdA',
+  'Step Jacks': 'XQuY76XD_LU',
+  'High Knees (or Marching)': '82pdtHaANGk',
+  'Russian Twists': 'Ykm6AEGfnAo',
+  'Leisurely walk': 'NWzBDi33yxE',
+  'Plank to Downward Dog': 'aQfganlewD0',
+  'Gentle stretching': 'MEOn0JQG7H4'
 };
 
 function openVid(name, customYt) {
