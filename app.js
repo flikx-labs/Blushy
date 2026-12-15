@@ -1,4 +1,4 @@
-const APP_VER = 'v65';
+const APP_VER = 'v66';
 const nowTime12 = () => { const n = new Date(), h = n.getHours(); return ((h % 12) || 12) + ':' + String(n.getMinutes()).padStart(2, '0') + ' ' + (h >= 12 ? 'PM' : 'AM'); };
 const $ = s => document.querySelector(s),
       RM = matchMedia('(prefers-reduced-motion:reduce)');
@@ -257,27 +257,27 @@ function parseYtId(raw) {
 
 /* Verified women-only exercise demo videos */
 const YT = {
-  'Incline Push-ups': 'V5WTcSNPqp4',
+  'Incline Push-ups': 'oZiaSkDE1_E',
   'Doorframe Rows': 'A-KHtfvYf2Q',
   'Pike Push-ups': '36xpIiwT1W0',
-  'Chair Tricep Dips': 'jDafIn0WMUw',
-  'Superman W-Pulls': 'WizbcCNst1w',
-  'Plank Shoulder Taps': '6NTUnpIMDWU',
-  'Bodyweight Squats': 'SulW5-KMBs8',
-  'Reverse Lunges': 'iHSGEO5Rn50',
+  'Chair Tricep Dips': 'o_YO5Cl5ltU',
+  'Superman W-Pulls': 'CBLI_LNwMnY',
+  'Plank Shoulder Taps': 'uizBaX92jxM',
+  'Bodyweight Squats': 'UIeH0bRP1JQ',
+  'Reverse Lunges': 'q0XgDzjvDMA',
   'Single-Leg Glute Bridges': '2sg3vqnE8qE',
-  'Glute Bridge Walkouts': '4u1rpuxDYd8',
-  'Wall Sit': 'x51GG9ZbghU',
-  'Calf Raises': 'obmtqPrxrrw',
-  'Forearm Plank': '6xWUlLvltvQ',
-  'Dead-Bug': 'XT4cXlv_MIg',
-  'Side Plank': 'MNceavE3AdA',
+  'Glute Bridge Walkouts': 'ORO64L7Iz4w',
+  'Wall Sit': '9Pyv6jXADZQ',
+  'Calf Raises': 'KKedW_m-Nss',
+  'Forearm Plank': 'VWPXqX17lOo',
+  'Dead-Bug': 'Q-p4VAxWy08',
+  'Side Plank': 'WiIy7UMChZo',
   'Step Jacks': 'XQuY76XD_LU',
   'High Knees (or Marching)': '82pdtHaANGk',
   'Russian Twists': 'Ykm6AEGfnAo',
-  'Leisurely walk': 'NWzBDi33yxE',
-  'Plank to Downward Dog': 'aQfganlewD0',
-  'Gentle stretching': 'MEOn0JQG7H4'
+  'Leisurely walk': '1Ps02EDPwUM',
+  'Plank to Downward Dog': '0MGKj1O36cM',
+  'Gentle stretching': '1-p3_lgQ8k0'
 };
 
 function openVid(name, customYt) {
