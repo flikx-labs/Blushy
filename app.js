@@ -1,4 +1,4 @@
-const APP_VER = 'v75';
+const APP_VER = 'v76';
 const nowTime12 = () => { const n = new Date(), h = n.getHours(); return ((h % 12) || 12) + ':' + String(n.getMinutes()).padStart(2, '0') + ' ' + (h >= 12 ? 'PM' : 'AM'); };
 const $ = s => document.querySelector(s),
       RM = matchMedia('(prefers-reduced-motion:reduce)');
@@ -273,6 +273,30 @@ const KCAL = {
   'Leisurely walk': 130, 'Plank to Downward Dog': 7, 'Gentle stretching': 25
 };
 const kps = (name, custom) => (typeof custom === 'number' && isFinite(custom) && custom >= 0) ? custom : (KCAL[name] || 6);
+/* Exercise-specific rep pacer: [targetReps, secPerRep] */
+const PACE = {
+  'Incline Push-ups': [12, 4.5],
+  'Doorframe Rows': [12, 3.5],
+  'Pike Push-ups': [10, 4.0],
+  'Chair Tricep Dips': [12, 3.5],
+  'Superman W-Pulls': [12, 4.0],
+  'Plank Shoulder Taps': [14, 2.5],
+  'Bodyweight Squats': [16, 4.0],
+  'Reverse Lunges': [20, 3.0],
+  'Single-Leg Glute Bridges': [12, 3.5],
+  'Glute Bridge Walkouts': [10, 5.5],
+  'Calf Raises': [16, 3.5],
+  'Dead-Bug': [20, 3.5],
+  'Russian Twists': [18, 2.0],
+  'Plank to Downward Dog': [10, 5.0]
+};
+function paceFor(e) {
+  if (PACE[e[0]]) return PACE[e[0]];
+  const m = String(e[2] || '').match(/\d+/);
+  const reps = clamp(m ? +m[0] : 12, 4, 60);
+  const s = /slow/i.test(e[2] || '') ? 5.0 : /tap|twist|fast/i.test((e[0] || '') + ' ' + (e[2] || '')) ? 2.5 : 3.5;
+  return [reps, s];
+}
 function parseYtId(raw) {
   const s = String(raw || '').trim();
   if (!s) return '';
@@ -362,7 +386,7 @@ const PR = [
   { t: 'Thu · Upper Body (Repeat)', n: 'Rest 45–60 s', r: '45–60 s', rs: 50, e: UP_EX },
   { t: 'Fri · Lower Body (Repeat)', n: 'Rest 45–60 s', r: '45–60 s', rs: 50, e: LO_EX },
   { t: 'Sat · Abs & Cardio (Repeat)', n: 'Rest 30–45 s', r: '30–45 s', rs: 40, e: AB_EX },
-  { t: 'Sun · Active Recovery', n: 'No resistance training', r: 'None', rs: 30, nr: 1, e: [['Leisurely walk', 1, '30–40 min', 'Outdoors at an easy, conversational pace.'], ['Plank to Downward Dog', 2, '8–10 slow reps', 'Flow smoothly from high plank into downward dog, pressing heels gently toward the floor.'], ['Gentle stretching', 1, '10 min', 'Chest doorway stretch, hip flexor lunge, seated hamstring, and cat-cow.']] }
+  { t: 'Sun · Active Recovery', n: 'No resistance training', r: 'None', rs: 30, nr: 1, e: [['Leisurely walk', 1, '30–40 min', 'Outdoors at an easy, conversational pace.', 1800], ['Plank to Downward Dog', 2, '8–10 slow reps', 'Flow smoothly from high plank into downward dog, pressing heels gently toward the floor.'], ['Gentle stretching', 1, '10 min', 'Chest doorway stretch, hip flexor lunge, seated hamstring, and cat-cow.', 600]] }
 ];
 const gKey = (day = wd(), wk = isoWeekKey()) => wk + '-' + day;
 const isGentle = (day = wd(), wk = isoWeekKey()) => !!(S.gentle && S.gentle[gKey(day, wk)]);
@@ -389,7 +413,7 @@ const ensurePlan = i => {
 };
 
 /* ---------- Rest & Hold Timer (Web Audio Chime) ---------- */
-let TMR = { rem: 0, lbl: '', run: 0, iv: 0, end: 0 };
+let TMR = { mode: 'timer', rem: 0, lbl: '', run: 0, iv: 0, end: 0, rep: 0, tot: 0, pace: 3.5, prep: 0, next: 0, left: 0 };
 let AC = null;
 function unlockAudio() {
   try {
@@ -416,8 +440,47 @@ function beep() {
   } catch (e) {}
 }
 function fmtS(s) { const m = Math.floor(s / 60), r = s % 60; return m + ':' + (r < 10 ? '0' : '') + r; }
+function syncTbarBtns() {
+  const btns = $$('#tbar [data-a="tadj"]');
+  if (btns.length >= 2) {
+    const p = TMR.mode === 'pace';
+    btns[0].textContent = p ? '-0.5s' : '-15s';
+    btns[1].textContent = p ? '+0.5s' : '+15s';
+  }
+}
 function tickTmr() {
   if (!TMR.run) return;
+  if (TMR.mode === 'pace') {
+    const now = Date.now();
+    if (now < TMR.next) return;
+    if (TMR.prep > 0) {
+      TMR.prep--;
+      if (TMR.prep > 0) {
+        TMR.next = now + 1000;
+        updTmr();
+        tick(520);
+      } else {
+        TMR.rep = 1;
+        TMR.next = now + TMR.pace * 1000;
+        updTmr();
+        tick(740);
+      }
+      return;
+    }
+    if (TMR.rep < TMR.tot) {
+      TMR.rep++;
+      TMR.next = now + TMR.pace * 1000;
+      updTmr();
+      tick(740);
+    } else {
+      clearInterval(TMR.iv);
+      TMR.run = 0; TMR.rem = 0; wakeOff();
+      updTmr();
+      $('#tlbl').textContent = '✨ Set complete!';
+      beep();
+    }
+    return;
+  }
   const r = Math.max(0, Math.ceil((TMR.end - Date.now()) / 1000));
   if (r !== TMR.rem) { TMR.rem = r; updTmr(); if (r > 0 && r <= 3) tick(); }
   if (r <= 0) {
@@ -430,15 +493,40 @@ function tickTmr() {
 }
 function startTmr(sec, lbl) {
   clearInterval(TMR.iv);
+  TMR.mode = 'timer';
   TMR.rem = Math.max(5, sec);
   TMR.lbl = lbl || 'Rest Timer';
   TMR.run = 1;
   TMR.end = Date.now() + TMR.rem * 1000;
+  syncTbarBtns();
   $('#tbar').classList.add('on'); if ($('#pet-dock')) $('#pet-dock').classList.add('lift'); if (typeof petSyncPos === 'function') petSyncPos(); wakeOn();
   updTmr();
   TMR.iv = setInterval(tickTmr, 250);
 }
+function startPace(reps, secPerRep, lbl) {
+  clearInterval(TMR.iv);
+  TMR.mode = 'pace';
+  TMR.tot = clamp(+reps || 12, 1, 100);
+  TMR.pace = clamp(+secPerRep || 3.5, 1.5, 8);
+  TMR.rep = 0;
+  TMR.prep = 3;
+  TMR.rem = 1;
+  TMR.lbl = lbl || 'Rep Pacer';
+  TMR.run = 1;
+  TMR.next = Date.now() + 1000;
+  syncTbarBtns();
+  $('#tbar').classList.add('on'); if ($('#pet-dock')) $('#pet-dock').classList.add('lift'); if (typeof petSyncPos === 'function') petSyncPos(); wakeOn();
+  updTmr();
+  tick(520);
+  TMR.iv = setInterval(tickTmr, 100);
+}
 function updTmr() {
+  if (TMR.mode === 'pace') {
+    $('#tclk').textContent = TMR.rem <= 0 ? '✓ ' + TMR.tot + '/' + TMR.tot : (TMR.prep > 0 ? 'Ready · ' + TMR.prep : 'Rep ' + TMR.rep + '/' + TMR.tot);
+    $('#tlbl').textContent = TMR.lbl + ' · ' + TMR.pace + 's/rep';
+    $('#tpause').textContent = TMR.rem <= 0 ? 'Done' : (TMR.run ? 'Pause' : 'Resume');
+    return;
+  }
   $('#tclk').textContent = fmtS(TMR.rem);
   $('#tlbl').textContent = TMR.lbl;
   $('#tpause').textContent = TMR.rem <= 0 ? 'Done' : (TMR.run ? 'Pause' : 'Resume');
@@ -590,7 +678,9 @@ function render() {
           <div class="sets">${Array.from({ length: e[1] }, (_, i) => `<button data-a="s" data-k="${j}" data-i="${i}" class="${i < c ? 'on' : ''}" aria-label="Set ${i + 1}">${i + 1}</button>`).join('')}</div>
           <div class="ex-acts">
             <button class="note-pill has" data-a="vid" data-k="${j}" aria-label="Watch demo video">▶ Watch</button>
-            ${hold ? `<button class="tmr-btn" data-a="holdTmr" data-s="${hold}" data-l="${esc(e[0])}">⏱ ${hold}s</button>` : ''}
+            ${hold
+              ? `<button class="tmr-btn" data-a="holdTmr" data-s="${hold}" data-l="${esc(e[0])}">⏱ ${hold >= 60 && hold % 60 === 0 ? (hold / 60) + 'm' : hold + 's'}</button>`
+              : (() => { const pc = paceFor(e); return `<button class="tmr-btn" data-a="paceTmr" data-r="${pc[0]}" data-p="${pc[1]}" data-l="${esc(e[0])}" aria-label="Start rep tempo pacer">🎵 Pace ${pc[0]}</button>`; })()}
           </div>
         </div>
       </div>`;
@@ -933,7 +1023,7 @@ function waterFx(f) {
 }
 const vibOK = () => !S.mute && navigator.vibrate;
 function vib(p) { if (vibOK()) navigator.vibrate(p); }
-function tick() { try { unlockAudio(); if (!AC || S.mute) return; const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.frequency.value = 660; g.gain.setValueAtTime(.08, t); g.gain.exponentialRampToValueAtTime(.001, t + .12); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + .13); vib(20); } catch (e) {} }
+function tick(freq = 660) { try { unlockAudio(); if (!AC || S.mute) return; const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.frequency.value = freq; g.gain.setValueAtTime(.08, t); g.gain.exponentialRampToValueAtTime(.001, t + .12); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + .13); vib(20); } catch (e) {} }
 let WLK = null;
 async function wakeOn() { try { if ('wakeLock' in navigator && !WLK) { WLK = await navigator.wakeLock.request('screen'); WLK.addEventListener('release', () => { WLK = null; }); } } catch (e) {} }
 function wakeOff() { if (WLK) { WLK.release().catch(() => {}); WLK = null; } }
@@ -1485,7 +1575,7 @@ function renderGuided() {
     return;
   }
   const ex = D.e[nextIdx], curSet = (S.done[exKey(S.pd, nextIdx, D)] || 0) + 1, hold = ex[4] || 0;
-  const resting = TMR.run && TMR.rem > 0;
+  const resting = TMR.run && TMR.mode !== 'pace' && TMR.rem > 0;
   el.innerHTML = `<div class="m-bar" style="margin-bottom:10px"><i style="width:${Math.round(dn / Math.max(1, tot) * 100)}%;background:linear-gradient(90deg,var(--ac2),var(--ok))"></i></div>
     <div class="gw-box">
       <span class="gw-step">Exercise ${nextIdx + 1}/${D.e.length} · Set ${curSet} of ${ex[1]}</span>
@@ -3064,9 +3154,17 @@ document.addEventListener('click', e => {
     return openSheet('rest');
   }
   if (a === 'holdTmr') { startTmr(+b.dataset.s || 30, b.dataset.l || 'Hold Timer'); return; }
+  if (a === 'paceTmr') { startPace(+b.dataset.r || 12, +b.dataset.p || 3.5, b.dataset.l || 'Rep Pacer'); return; }
   if (a === 'tadj') {
     tickTmr();
     if (TMR.rem <= 0) return;
+    if (TMR.mode === 'pace') {
+      const step = (+b.dataset.d) > 0 ? 0.5 : -0.5;
+      TMR.pace = clamp(Math.round((TMR.pace + step) * 10) / 10, 1.5, 8);
+      if (TMR.run && TMR.prep === 0) TMR.next = Math.min(TMR.next, Date.now() + TMR.pace * 1000);
+      updTmr();
+      return;
+    }
     TMR.rem = Math.max(5, TMR.rem + (+b.dataset.d));
     if (TMR.run) TMR.end = Date.now() + TMR.rem * 1000;
     updTmr();
@@ -3075,6 +3173,12 @@ document.addEventListener('click', e => {
   if (a === 'tpause') {
     tickTmr();
     if (TMR.rem <= 0) { stopTmr(); return; }
+    if (TMR.mode === 'pace') {
+      if (TMR.run) { clearInterval(TMR.iv); TMR.left = Math.max(100, TMR.next - Date.now()); TMR.run = 0; wakeOff(); }
+      else { clearInterval(TMR.iv); TMR.run = 1; TMR.next = Date.now() + (TMR.left || (TMR.prep > 0 ? 1000 : TMR.pace * 1000)); TMR.iv = setInterval(tickTmr, 100); wakeOn(); }
+      updTmr();
+      return;
+    }
     if (TMR.run) { clearInterval(TMR.iv); TMR.run = 0; wakeOff(); }
     else { clearInterval(TMR.iv); TMR.run = 1; TMR.end = Date.now() + TMR.rem * 1000; TMR.iv = setInterval(tickTmr, 250); wakeOn(); }
     updTmr();
