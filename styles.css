@@ -1693,9 +1693,10 @@ select option {
   height: 74px;
   z-index: 3;
   pointer-events: none;
-  transition: bottom 0.28s cubic-bezier(0.2, 0.9, 0.3, 1), top 0.28s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.25s;
+  touch-action: none;
+  transition: bottom 0.28s cubic-bezier(0.2, 0.9, 0.3, 1), transform 0.28s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.25s;
 }
-#pet-dock.dragging { transition: none !important; }
+#pet-dock.dragging { transition: none !important; will-change: transform; }
 #pet-dock.lift { bottom: calc(154px + env(safe-area-inset-bottom, 0px)); }
 #pet-dock[hidden] { display: none; }
 #pet-bub {
@@ -1919,7 +1920,8 @@ select option {
 
 /* Draggable Pet Dock & Unlockable Gear */
 #pet-dock.left #pet-bub { right: auto; left: calc(100% + 7px); border-radius: 18px 18px 18px 4px; transform-origin: bottom left; }
-#pet-btn { touch-action: none; cursor: grab; }
+#pet-btn { touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#pet-btn * { pointer-events: none; }
 #pet-btn.drag { cursor: grabbing; animation: none !important; transform: scale(1.08) rotate(var(--tilt, 0deg)); transition: none; }
 .pet-svg .g-item { display: none; }
 .pet-svg[data-gear="bottle"] .g-bottle { display: inline; }

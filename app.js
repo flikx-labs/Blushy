@@ -1,4 +1,4 @@
-const APP_VER = 'v74';
+const APP_VER = 'v75';
 const nowTime12 = () => { const n = new Date(), h = n.getHours(); return ((h % 12) || 12) + ':' + String(n.getMinutes()).padStart(2, '0') + ' ' + (h >= 12 ? 'PM' : 'AM'); };
 const $ = s => document.querySelector(s),
       RM = matchMedia('(prefers-reduced-motion:reduce)');
@@ -3461,48 +3461,50 @@ let petDragged = false, petSyncPos = () => {};
     const maxY = tbarOn ? Math.max(70, vh - 236) : Math.max(70, vh - 160);
     const cx = clamp(pos.x, 8, Math.max(8, vw - 72)), cy = clamp(pos.y, 70, maxY);
     dock.classList.toggle('left', cx < vw / 2 - 32);
-    dock.style.bottom = 'auto';
+    dock.style.left = '0px';
+    dock.style.top = '0px';
     dock.style.right = 'auto';
-    dock.style.left = cx + 'px';
-    dock.style.top = cy + 'px';
+    dock.style.bottom = 'auto';
+    dock.style.transform = `translate3d(${cx}px,${cy}px,0)`;
     return { x: Math.round(cx), y: Math.round(cy) };
   }
   petSyncPos = () => {
     if (S.pet && S.pet.pos) applyPetPos(S.pet.pos);
-    else { dock.classList.remove('left'); dock.style.top = dock.style.left = dock.style.right = dock.style.bottom = ''; }
+    else { dock.classList.remove('left'); dock.style.top = dock.style.left = dock.style.right = dock.style.bottom = dock.style.transform = ''; }
   };
   petSyncPos();
-  let pd = null;
-  btn.addEventListener('pointerdown', e => {
-    if (e.button && e.button !== 0) return;
-    const r = dock.getBoundingClientRect();
-    pd = { id: e.pointerId, sx: e.clientX, sy: e.clientY, lx: e.clientX, ox: r.left, oy: r.top, pos: null, moved: false };
-  });
-  btn.addEventListener('pointermove', e => {
+  let pd = null, petDragTm = 0;
+  const blockTouch = e => { if (pd) e.preventDefault(); };
+  const onMove = e => {
     if (!pd || e.pointerId !== pd.id) return;
     const dx = e.clientX - pd.sx, dy = e.clientY - pd.sy;
-    if (!pd.moved && Math.hypot(dx, dy) > 6) {
+    if (!pd.moved && Math.hypot(dx, dy) > 5) {
       pd.moved = true;
       dock.classList.add('dragging');
+      btn.classList.remove('joy', 'p-hop', 'p-land');
       btn.classList.add('drag');
-      try { btn.setPointerCapture(e.pointerId); } catch (_) {}
     }
     if (!pd.moved) return;
-    e.preventDefault();
+    if (e.cancelable) e.preventDefault();
     const vx = clamp((e.clientX - pd.lx) * 1.4, -18, 18);
     pd.lx = e.clientX;
     btn.style.setProperty('--tilt', vx.toFixed(1) + 'deg');
     pd.pos = applyPetPos({ x: pd.ox + dx, y: pd.oy + dy });
-  });
+  };
   const endDrag = e => {
     if (!pd || (e && e.pointerId != null && e.pointerId !== pd.id)) return;
     const was = pd; pd = null;
+    removeEventListener('pointermove', onMove);
+    removeEventListener('pointerup', endDrag);
+    removeEventListener('pointercancel', endDrag);
+    removeEventListener('touchmove', blockTouch);
     dock.classList.remove('dragging');
     btn.classList.remove('drag');
     btn.style.removeProperty('--tilt');
-    try { if (btn.hasPointerCapture && btn.hasPointerCapture(was.id)) btn.releasePointerCapture(was.id); } catch (_) {}
     if (was.moved) {
       petDragged = true;
+      clearTimeout(petDragTm);
+      petDragTm = setTimeout(() => { petDragged = false; }, 220);
       if (was.pos) { S.pet = S.pet || {}; S.pet.pos = was.pos; save(); }
       petPulseAnim('p-land', 500, true);
       petChime('drop'); vib(10);
@@ -3510,12 +3512,21 @@ let petDragged = false, petSyncPos = () => {};
         const drops = ['Comfy spot! 🎀', 'Wheee! 💖', 'Nice view up here ✨', 'Ready to cheer from here 🌸'];
         petSay(drops[Math.floor(Math.random() * drops.length)], -1, 'happy');
       }
-      setTimeout(() => { petDragged = false; }, 160);
     }
   };
-  btn.addEventListener('pointerup', endDrag);
-  btn.addEventListener('pointercancel', endDrag);
-  btn.addEventListener('lostpointercapture', endDrag);
+  btn.addEventListener('dragstart', e => e.preventDefault());
+  btn.addEventListener('contextmenu', e => e.preventDefault());
+  btn.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (pd) endDrag();
+    e.stopPropagation();
+    const r = dock.getBoundingClientRect();
+    pd = { id: e.pointerId, sx: e.clientX, sy: e.clientY, lx: e.clientX, ox: r.left, oy: r.top, pos: null, moved: false };
+    addEventListener('pointermove', onMove, { passive: false });
+    addEventListener('pointerup', endDrag);
+    addEventListener('pointercancel', endDrag);
+    addEventListener('touchmove', blockTouch, { passive: false });
+  });
   addEventListener('blur', () => endDrag());
 })();
 (function () { /* install popup + top install button (shows on every open until installed) */
