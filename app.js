@@ -1,4 +1,4 @@
-const APP_VER = 'v76';
+const APP_VER = 'v78';
 const nowTime12 = () => { const n = new Date(), h = n.getHours(); return ((h % 12) || 12) + ':' + String(n.getMinutes()).padStart(2, '0') + ' ' + (h >= 12 ? 'PM' : 'AM'); };
 const $ = s => document.querySelector(s),
       RM = matchMedia('(prefers-reduced-motion:reduce)');
@@ -441,7 +441,7 @@ function beep() {
 }
 function fmtS(s) { const m = Math.floor(s / 60), r = s % 60; return m + ':' + (r < 10 ? '0' : '') + r; }
 function syncTbarBtns() {
-  const btns = $$('#tbar [data-a="tadj"]');
+  const btns = document.querySelectorAll('#tbar [data-a="tadj"]');
   if (btns.length >= 2) {
     const p = TMR.mode === 'pace';
     btns[0].textContent = p ? '-0.5s' : '-15s';
@@ -511,7 +511,7 @@ function startPace(reps, secPerRep, lbl) {
   TMR.rep = 0;
   TMR.prep = 3;
   TMR.rem = 1;
-  TMR.lbl = lbl || 'Rep Pacer';
+  TMR.lbl = lbl || 'Rep Counter';
   TMR.run = 1;
   TMR.next = Date.now() + 1000;
   syncTbarBtns();
@@ -680,7 +680,7 @@ function render() {
             <button class="note-pill has" data-a="vid" data-k="${j}" aria-label="Watch demo video">▶ Watch</button>
             ${hold
               ? `<button class="tmr-btn" data-a="holdTmr" data-s="${hold}" data-l="${esc(e[0])}">⏱ ${hold >= 60 && hold % 60 === 0 ? (hold / 60) + 'm' : hold + 's'}</button>`
-              : (() => { const pc = paceFor(e); return `<button class="tmr-btn" data-a="paceTmr" data-r="${pc[0]}" data-p="${pc[1]}" data-l="${esc(e[0])}" aria-label="Start rep tempo pacer">🎵 Pace ${pc[0]}</button>`; })()}
+              : (() => { const pc = paceFor(e); return `<button class="tmr-btn" data-a="paceTmr" data-r="${pc[0]}" data-p="${pc[1]}" data-l="${esc(e[0])}" aria-label="Start rep counter">${pc[0]} Reps</button>`; })()}
           </div>
         </div>
       </div>`;
@@ -1585,7 +1585,7 @@ function renderGuided() {
       ${resting ? `<div class="gw-rest" id="gw_clk">⏱ ${fmtS(TMR.rem)} rest</div>` : ''}
       <div class="gw-sub">
         <button type="button" class="note-pill has" data-a="vid" data-k="${nextIdx}">▶ Watch demo</button>
-        ${hold ? `<button type="button" class="note-pill" data-a="holdTmr" data-s="${hold}" data-l="${esc(ex[0])}">⏱ ${hold}s hold</button>` : ''}
+        ${hold ? `<button type="button" class="note-pill" data-a="holdTmr" data-s="${hold}" data-l="${esc(ex[0])}">⏱ ${hold >= 60 && hold % 60 === 0 ? (hold / 60) + 'm' : hold + 's'}</button>` : ''}
         ${resting ? `<button type="button" class="note-pill" data-a="gwSkipRest">Skip rest ›</button>` : ''}
       </div>
     </div>
@@ -3154,7 +3154,7 @@ document.addEventListener('click', e => {
     return openSheet('rest');
   }
   if (a === 'holdTmr') { startTmr(+b.dataset.s || 30, b.dataset.l || 'Hold Timer'); return; }
-  if (a === 'paceTmr') { startPace(+b.dataset.r || 12, +b.dataset.p || 3.5, b.dataset.l || 'Rep Pacer'); return; }
+  if (a === 'paceTmr') { startPace(+b.dataset.r || 12, +b.dataset.p || 3.5, b.dataset.l || 'Rep Counter'); return; }
   if (a === 'tadj') {
     tickTmr();
     if (TMR.rem <= 0) return;
