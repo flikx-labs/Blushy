@@ -1,6 +1,6 @@
 /* Blushy service worker: offline app shell + font caching. Bump VERSION when you change index.html. */
-const VERSION = 'blushy-v69';
-const SHELL = ['./', './index.html', './styles.css?v=69', './foods.js?v=69', './app.js?v=69', './manifest.webmanifest', './icons/icon-192.png?v=5', './icons/icon-512.png?v=5', './icons/icon-maskable-512.png?v=5', './icons/apple-touch-icon.png?v=5'];
+const VERSION = 'blushy-v70';
+const SHELL = ['./', './index.html', './styles.css?v=70', './foods.js?v=70', './app.js?v=70', './manifest.webmanifest', './icons/icon-192.png?v=5', './icons/icon-512.png?v=5', './icons/icon-maskable-512.png?v=5', './icons/apple-touch-icon.png?v=5'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => Promise.allSettled(SHELL.map(u => c.add(new Request(u, { cache: 'reload' }))))));

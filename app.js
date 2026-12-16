@@ -1,4 +1,4 @@
-const APP_VER = 'v69';
+const APP_VER = 'v70';
 const nowTime12 = () => { const n = new Date(), h = n.getHours(); return ((h % 12) || 12) + ':' + String(n.getMinutes()).padStart(2, '0') + ' ' + (h >= 12 ? 'PM' : 'AM'); };
 const $ = s => document.querySelector(s),
       RM = matchMedia('(prefers-reduced-motion:reduce)');
@@ -1984,15 +1984,20 @@ function renderRoutine(fromRender = false) {
     const chkBtn = li
       ? `<button class="chk lnk ${isDone ? 'on' : ''}" data-a="rtGoLink" data-i="${li.tab}" data-l="${esc(li.lbl)}" aria-label="Open ${esc(li.lbl)}">${isDone ? '✓' : '↗'}</button>`
       : `<button class="chk ${isDone ? 'on' : ''}" data-a="rtChk" data-chk="${r._chkId}" aria-label="Mark done">${isDone ? '✓' : ''}</button>`;
+    const metaBits = [
+      li ? `<span class="rt-lnk-meta">${esc(li.status)}</span>` : '',
+      parts.length ? `<span>${esc(parts.join(' · '))}</span>` : '',
+      doneAt ? `<span class="note-pill has ex-done-at rt-done-at">🕒 ${esc(doneAt)}</span>` : ''
+    ].filter(Boolean).join('');
     return `<div class="rt-row ${isCur ? 'cur' : ''} ${past ? 'past' : ''}" data-rt="${r._chkId}">
       <div class="rt-time"><b>${f.t}</b><small>${f.ap}</small></div>
       <div class="rt-rail"><i></i></div>
       <div class="rt-body">
         ${isCur ? '<span class="rt-flag">🎀 Now</span>' : ''}
         <span class="rt-ic">${esc(r.ic || '🌸')}</span>
-        <div class="nm" data-a="rtEdit" data-id="${r.id}"><span class="${isDone ? 'fin' : ''}">${esc(r.n)}</span>${li ? `<small class="rt-lnk-meta">${esc(li.status)}</small>` : ''}${r.note ? `<small class="tp">${esc(r.note)}</small>` : ''}${parts.length ? `<small>${esc(parts.join(' · '))}</small>` : ''}${doneAt ? `<span class="note-pill has ex-done-at rt-done-at">🕒 ${esc(doneAt)}</span>` : ''}${isCur ? `<div class="rt-prog"><i style="width:${pct}%"></i></div>` : ''}</div>
-        ${chkBtn}
-        <button class="x" data-a="rtDelRow" data-id="${r.id}" data-carry="${r._carry ? '1' : ''}" aria-label="Remove routine" style="margin-left:0">✕</button>
+        <div class="nm" data-a="rtEdit" data-id="${r.id}"><span class="${isDone ? 'fin' : ''}">${esc(r.n)}</span>${r.note ? `<small class="tp">${esc(r.note)}</small>` : ''}${isCur ? `<div class="rt-prog"><i style="width:${pct}%"></i></div>` : ''}</div>
+        <div class="rt-acts">${chkBtn}<button class="x" data-a="rtDelRow" data-id="${r.id}" data-carry="${r._carry ? '1' : ''}" aria-label="Remove routine" style="margin-left:0">✕</button></div>
+        ${metaBits ? `<div class="rt-meta-row" data-a="rtEdit" data-id="${r.id}" style="cursor:pointer">${metaBits}</div>` : ''}
       </div>
     </div>`;
   };

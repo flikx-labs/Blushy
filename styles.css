@@ -514,19 +514,24 @@ h3 {
 }
 .sets-wrap {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   margin-top: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
 }
+.sets-wrap::-webkit-scrollbar { display: none; }
 .sets {
   display: flex;
-  gap: 6px;
+  gap: 5px;
+  flex: none;
 }
 .sets button {
-  width: 36px;
+  width: 32px;
   height: 30px;
-  border-radius: 12px;
+  flex: none;
+  border-radius: 11px;
   border: 1px solid var(--sep);
   background: var(--fill);
   padding: 0;
@@ -537,12 +542,14 @@ h3 {
 }
 .tmr-btn {
   height: 30px;
-  padding: 0 10px;
-  border-radius: 12px;
+  padding: 0 9px;
+  flex: none;
+  white-space: nowrap;
+  border-radius: 11px;
   border: 1px solid rgba(176, 124, 255, 0.38);
   background: rgba(176, 124, 255, 0.13);
   color: var(--ok);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 800;
   margin-left: auto;
   transition: transform 0.12s;
@@ -580,8 +587,10 @@ h3 {
 /* Sub-Pills */
 .note-pill {
   max-width: 100%;
+  flex: none;
+  white-space: nowrap;
   height: 29px;
-  padding: 0 10px;
+  padding: 0 9px;
   border-radius: 12px;
   border: 1px solid var(--sep);
   background: var(--fill);
@@ -1198,9 +1207,13 @@ select option {
   100% { transform: scale(2.4); opacity: 0; }
 }
 .rt-body {
-  display: flex;
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  grid-template-areas:
+    "ic nm act"
+    ".  meta act";
   align-items: center;
-  gap: 10px;
+  gap: 3px 10px;
   padding: 12px;
   border-radius: 22px;
   position: relative;
@@ -1208,6 +1221,10 @@ select option {
   border: 1.5px solid var(--edge);
   box-shadow: var(--sh);
 }
+.rt-ic { grid-area: ic; }
+.rt-body .nm { grid-area: nm; gap: 2px; }
+.rt-acts { grid-area: act; display: flex; align-items: center; gap: 2px; flex: none; }
+.rt-meta-row { grid-area: meta; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 12px; color: var(--mu); min-width: 0; }
 .rt-row.cur .rt-body {
   border-color: var(--ac2);
   background: linear-gradient(135deg, var(--glass-strong), rgba(255, 162, 202, 0.25));
@@ -1226,9 +1243,9 @@ select option {
 }
 .rt-body .nm { cursor: pointer; }
 .rt-body .nm span { font-weight: 700; overflow-wrap: anywhere; }
-.rt-body .nm small { font-size: 12px; }
-.rt-lnk-meta { color: var(--ac) !important; font-weight: 800; }
-.rt-done-at { height: 24px; min-height: 24px; padding: 0 8px; font-size: 11px; margin-top: 4px; justify-self: start; }
+.rt-body .nm small { font-size: 12px; line-height: 1.3; }
+.rt-lnk-meta { color: var(--ac); font-weight: 800; font-size: 11.5px; line-height: 1.25; }
+.rt-done-at { height: 22px; min-height: 22px; padding: 0 7px; font-size: 10.5px; }
 .chk.lnk:not(.on) { color: var(--ac); font-size: 15px; border-style: dashed; }
 .rt-prog {
   height: 5px;
