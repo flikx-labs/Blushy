@@ -1689,19 +1689,22 @@ select option {
   position: fixed;
   right: max(10px, calc(50% - 250px));
   bottom: calc(90px + env(safe-area-inset-bottom, 0px));
+  width: 64px;
+  height: 74px;
   z-index: 3;
-  display: flex;
-  align-items: flex-end;
-  gap: 7px;
   pointer-events: none;
   transition: bottom 0.28s cubic-bezier(0.2, 0.9, 0.3, 1), top 0.28s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.25s;
 }
+#pet-dock.dragging { transition: none !important; }
 #pet-dock.lift { bottom: calc(154px + env(safe-area-inset-bottom, 0px)); }
 #pet-dock[hidden] { display: none; }
 #pet-bub {
-  max-width: 215px;
+  position: absolute;
+  right: calc(100% + 7px);
+  bottom: 10px;
+  width: max-content;
+  max-width: min(215px, calc(100vw - 96px));
   padding: 9px 13px;
-  margin-bottom: 10px;
   border-radius: 18px 18px 4px 18px;
   background: var(--glass-strong);
   -webkit-backdrop-filter: blur(18px);
@@ -1712,6 +1715,7 @@ select option {
   font-weight: 700;
   line-height: 1.32;
   color: var(--tx);
+  text-align: left;
   opacity: 0;
   transform: translateY(8px) scale(0.92);
   transform-origin: bottom right;
@@ -1899,8 +1903,10 @@ select option {
 .qchip { flex: none; border: 1.5px solid var(--edge); background: var(--glass); border-radius: 99px; padding: 7px 12px; font-size: 12px; font-weight: 800; color: var(--tx); box-shadow: var(--sh-soft); display: inline-flex; align-items: center; gap: 5px; transition: transform 0.14s; }
 .qchip small { color: var(--ac); font-weight: 800; }
 .qchip.pin { border-color: var(--edge-ac); background: rgba(255, 92, 147, 0.10); }
-#dt.ed { cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
-#dt.ed::after { content: '✎'; font-size: 11px; color: var(--mu); opacity: 0.8; }
+#dt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#dt.ed { cursor: pointer; display: inline-flex; align-items: center; gap: 5px; max-width: 100%; }
+#dt.ed::after { content: '✎'; font-size: 11px; color: var(--mu); opacity: 0.8; flex: none; }
+#dr { flex: none; white-space: nowrap; font-size: 12px; font-weight: 700; color: var(--mu); }
 
 /* Guided Workout Card inside Sheet */
 .gw-box { text-align: center; padding: 14px 12px; border-radius: 24px; background: linear-gradient(145deg, rgba(255, 230, 240, 0.7), rgba(235, 224, 255, 0.6)); border: 1.5px solid var(--edge); margin-bottom: 12px; }
@@ -1912,8 +1918,7 @@ select option {
 .gw-sub { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 
 /* Draggable Pet Dock & Unlockable Gear */
-#pet-dock.left { flex-direction: row-reverse; }
-#pet-dock.left #pet-bub { border-radius: 18px 18px 18px 4px; transform-origin: bottom left; }
+#pet-dock.left #pet-bub { right: auto; left: calc(100% + 7px); border-radius: 18px 18px 18px 4px; transform-origin: bottom left; }
 #pet-btn { touch-action: none; cursor: grab; }
 #pet-btn.drag { cursor: grabbing; animation: none !important; transform: scale(1.08) rotate(var(--tilt, 0deg)); transition: none; }
 .pet-svg .g-item { display: none; }

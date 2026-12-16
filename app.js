@@ -1,4 +1,4 @@
-const APP_VER = 'v73';
+const APP_VER = 'v74';
 const nowTime12 = () => { const n = new Date(), h = n.getHours(); return ((h % 12) || 12) + ':' + String(n.getMinutes()).padStart(2, '0') + ' ' + (h >= 12 ? 'PM' : 'AM'); };
 const $ = s => document.querySelector(s),
       RM = matchMedia('(prefers-reduced-motion:reduce)');
@@ -557,13 +557,13 @@ function render() {
   }
   const dtEl = $('#dt');
   if (dtEl) {
-    dtEl.textContent = D.t + (S.pd === wd() ? ' · Today' : '');
+    dtEl.textContent = D.t;
     dtEl.classList.toggle('ed', !gentleOn);
     if (!gentleOn) { dtEl.dataset.a = 'exDayEdit'; dtEl.setAttribute('role', 'button'); dtEl.setAttribute('tabindex', '0'); dtEl.setAttribute('aria-label', 'Rename workout day'); }
     else { delete dtEl.dataset.a; dtEl.removeAttribute('role'); dtEl.removeAttribute('tabindex'); dtEl.removeAttribute('aria-label'); }
   }
   const isCustomDay = !gentleOn && !!(S.workouts && S.workouts[S.pd]);
-  if ($('#dr')) $('#dr').innerHTML = `<span>${esc(D.n)}</span>${gentleOn ? '' : '<button type="button" class="note-pill" data-a="progGuide" style="height:24px;padding:0 8px;font-size:11px" aria-label="4-Week Progression Guide">? Guide</button>'}${isCustomDay ? '<button type="button" class="note-pill" data-a="exReset" style="height:24px;padding:0 8px;font-size:11px" aria-label="Reset workout day to default">↺</button>' : ''}`;
+  if ($('#dr')) $('#dr').innerHTML = `<span>${esc(D.n)}</span>${isCustomDay ? '<button type="button" class="note-pill" data-a="exReset" style="height:24px;min-height:24px;padding:0 8px;font-size:11px" aria-label="Reset workout day to default">↺</button>' : ''}`;
   const exAddBtn = document.querySelector('[data-a="exAdd"]');
   if (exAddBtn) exAddBtn.style.display = gentleOn ? 'none' : '';
   if ($('#exl')) {
@@ -1461,15 +1461,6 @@ const SH = {
         ${row('💪', 'Exercise', g.gentle ? 'Gentle Day · rest & optional stretch' : (g.ex.tot ? `${g.ex.dn} / ${g.ex.tot} sets done` : 'Rest day'), 2)}
         ${row('💧', 'Hydration & Diet', `${g.wat}/8 glasses · ${g.food} food${g.food === 1 ? '' : 's'} logged`, 3)}`;
     },
-    ok: () => {}
-  },
-  prog: {
-    t: '4-Week Progression 🎀',
-    btn: 'Got it ✨',
-    customHtml: () => `<div class="row"><span class="tip-num">1</span><div class="nm"><span>Week 1 · Smooth form</span><small>Do 2–3 sets per move and stop with 2–3 clean reps left in the tank.</small></div></div>
-      <div class="row"><span class="tip-num">2</span><div class="nm"><span>Week 2 · Slow tempo</span><small>Complete all 3 sets using a 3-second lowering phase on squats, lunges, push-ups, and dips.</small></div></div>
-      <div class="row"><span class="tip-num">3</span><div class="nm"><span>Week 3 · Top of range</span><small>Aim for the top of every rep or hold range (12 push-ups, 15 squats, 45 s plank).</small></div></div>
-      <div class="row"><span class="tip-num">4</span><div class="nm"><span>Week 4+ · Level up</span><small>Lower your push-up surface, lean further back on doorframe rows, or hold a filled water bottle/backpack.</small></div></div>`,
     ok: () => {}
   },
   guide: {
@@ -2567,7 +2558,6 @@ document.addEventListener('click', e => {
   }
   if (a === 'glow') return openSheet('glow');
   if (a === 'glowGo') { closeSheet(); go(i); return; }
-  if (a === 'progGuide') return openSheet('prog');
   if (a === 'gwOpen') return openSheet('guide');
   if (a === 'gwClose') return closeSheet();
   if (a === 'gwSkipRest') { stopTmr(); renderGuided(); return; }
@@ -3465,17 +3455,17 @@ let petDragged = false, petSyncPos = () => {};
   const dock = $('#pet-dock'), btn = $('#pet-btn');
   if (!dock || !btn) return;
   function applyPetPos(pos) {
-    if (!pos || !Number.isFinite(pos.x) || !Number.isFinite(pos.y)) return;
+    if (!pos || !Number.isFinite(pos.x) || !Number.isFinite(pos.y)) return null;
     const vw = window.innerWidth, vh = window.innerHeight;
     const tbarOn = $('#tbar') && $('#tbar').classList.contains('on');
     const maxY = tbarOn ? Math.max(70, vh - 236) : Math.max(70, vh - 160);
-    const cx = clamp(pos.x, 8, vw - 72), cy = clamp(pos.y, 70, maxY);
-    const onLeft = cx < vw / 2 - 32;
-    dock.classList.toggle('left', onLeft);
+    const cx = clamp(pos.x, 8, Math.max(8, vw - 72)), cy = clamp(pos.y, 70, maxY);
+    dock.classList.toggle('left', cx < vw / 2 - 32);
     dock.style.bottom = 'auto';
+    dock.style.right = 'auto';
+    dock.style.left = cx + 'px';
     dock.style.top = cy + 'px';
-    if (onLeft) { dock.style.left = cx + 'px'; dock.style.right = 'auto'; }
-    else { dock.style.right = Math.max(8, vw - cx - 64) + 'px'; dock.style.left = 'auto'; }
+    return { x: Math.round(cx), y: Math.round(cy) };
   }
   petSyncPos = () => {
     if (S.pet && S.pet.pos) applyPetPos(S.pet.pos);
@@ -3484,40 +3474,49 @@ let petDragged = false, petSyncPos = () => {};
   petSyncPos();
   let pd = null;
   btn.addEventListener('pointerdown', e => {
-    const r = btn.getBoundingClientRect();
-    pd = { id: e.pointerId, sx: e.clientX, sy: e.clientY, lx: e.clientX, ox: r.left, oy: r.top, moved: false };
+    if (e.button && e.button !== 0) return;
+    const r = dock.getBoundingClientRect();
+    pd = { id: e.pointerId, sx: e.clientX, sy: e.clientY, lx: e.clientX, ox: r.left, oy: r.top, pos: null, moved: false };
   });
   btn.addEventListener('pointermove', e => {
     if (!pd || e.pointerId !== pd.id) return;
     const dx = e.clientX - pd.sx, dy = e.clientY - pd.sy;
-    if (!pd.moved && Math.hypot(dx, dy) > 8) { pd.moved = true; btn.classList.add('drag'); btn.setPointerCapture(e.pointerId); }
+    if (!pd.moved && Math.hypot(dx, dy) > 6) {
+      pd.moved = true;
+      dock.classList.add('dragging');
+      btn.classList.add('drag');
+      try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+    }
     if (!pd.moved) return;
+    e.preventDefault();
     const vx = clamp((e.clientX - pd.lx) * 1.4, -18, 18);
     pd.lx = e.clientX;
     btn.style.setProperty('--tilt', vx.toFixed(1) + 'deg');
-    applyPetPos({ x: pd.ox + dx, y: pd.oy + dy });
+    pd.pos = applyPetPos({ x: pd.ox + dx, y: pd.oy + dy });
   });
   const endDrag = e => {
-    if (!pd || e.pointerId !== pd.id) return;
+    if (!pd || (e && e.pointerId != null && e.pointerId !== pd.id)) return;
+    const was = pd; pd = null;
+    dock.classList.remove('dragging');
     btn.classList.remove('drag');
     btn.style.removeProperty('--tilt');
-    if (pd.moved) {
+    try { if (btn.hasPointerCapture && btn.hasPointerCapture(was.id)) btn.releasePointerCapture(was.id); } catch (_) {}
+    if (was.moved) {
       petDragged = true;
-      const r = btn.getBoundingClientRect();
-      S.pet.pos = { x: Math.round(r.left), y: Math.round(r.top) };
-      save();
+      if (was.pos) { S.pet = S.pet || {}; S.pet.pos = was.pos; save(); }
       petPulseAnim('p-land', 500, true);
       petChime('drop'); vib(10);
       if (Math.random() < 0.45) {
         const drops = ['Comfy spot! 🎀', 'Wheee! 💖', 'Nice view up here ✨', 'Ready to cheer from here 🌸'];
         petSay(drops[Math.floor(Math.random() * drops.length)], -1, 'happy');
       }
-      setTimeout(() => { petDragged = false; }, 120);
+      setTimeout(() => { petDragged = false; }, 160);
     }
-    pd = null;
   };
   btn.addEventListener('pointerup', endDrag);
   btn.addEventListener('pointercancel', endDrag);
+  btn.addEventListener('lostpointercapture', endDrag);
+  addEventListener('blur', () => endDrag());
 })();
 (function () { /* install popup + top install button (shows on every open until installed) */
   const RM2 = matchMedia('(prefers-reduced-motion: reduce)');
