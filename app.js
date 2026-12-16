@@ -1,4 +1,4 @@
-const APP_VER = 'v70';
+const APP_VER = 'v71';
 const nowTime12 = () => { const n = new Date(), h = n.getHours(); return ((h % 12) || 12) + ':' + String(n.getMinutes()).padStart(2, '0') + ' ' + (h >= 12 ? 'PM' : 'AM'); };
 const $ = s => document.querySelector(s),
       RM = matchMedia('(prefers-reduced-motion:reduce)');
@@ -29,6 +29,31 @@ function closeCfm() {
 $('#cfm-no').onclick = closeCfm;
 $('#cfm-yes').onclick = () => { const fn = cfmCb; closeCfm(); if (fn) fn(); };
 $('#cfm').addEventListener('click', e => { if (e.target === $('#cfm')) closeCfm(); });
+
+/* Press-and-Hold Edit / Delete Menu */
+let ctxEdCb = null, ctxDelCb = null, lpFired = false;
+function openCtx(title, onEdit, onDel) {
+  const el = $('#ctx');
+  if (!el) return;
+  $('#ctx-t').textContent = title || 'Options';
+  ctxEdCb = onEdit;
+  ctxDelCb = onDel;
+  el.inert = false;
+  el.classList.add('on');
+  el.setAttribute('aria-hidden', 'false');
+}
+function closeCtx() {
+  const el = $('#ctx');
+  if (!el) return;
+  el.classList.remove('on');
+  el.setAttribute('aria-hidden', 'true');
+  el.inert = true;
+  ctxEdCb = ctxDelCb = null;
+}
+$('#ctx-no').onclick = closeCtx;
+$('#ctx-ed').onclick = () => { const fn = ctxEdCb; closeCtx(); if (fn) fn(); };
+$('#ctx-del').onclick = () => { const fn = ctxDelCb; closeCtx(); if (fn) fn(); };
+$('#ctx').addEventListener('click', e => { if (e.target === $('#ctx')) closeCtx(); });
 
 /* Spring physics helper */
 function Spring(x, fn) {
@@ -546,7 +571,7 @@ function render() {
             hold = e[4] || 0,
             kc = kps(e[0], e[6]),
             doneAt = (all && S.doneAt && S.doneAt[k]) || '';
-      return `<div class="row" data-ex-row="${j}">
+      return `<div class="row" data-ex-row="${j}"${gentleOn ? '' : ` data-lp="ex" data-k="${j}"`}>
         <button class="chk ${all ? 'on' : ''}" data-a="exAll" data-k="${j}" aria-label="Toggle all sets">${all ? '✓' : ''}</button>
         <div class="nm">
           ${gentleOn ? `<div class="ex-head"><span class="ex-title ${all ? 'fin' : ''}" style="font-weight:700">${esc(e[0])}</span></div>` : `<div class="ex-head" data-a="exEdit" data-k="${j}" role="button" tabindex="0" aria-label="Edit ${esc(e[0])}"><span class="ex-title ${all ? 'fin' : ''}" style="font-weight:700">${esc(e[0])}</span><span class="ex-ed">✎</span></div>`}
@@ -554,9 +579,11 @@ function render() {
           ${e[3] ? `<small class="tp">${esc(e[3])}</small>` : ''}
           <div class="sets-wrap">
             <div class="sets">${Array.from({ length: e[1] }, (_, i) => `<button data-a="s" data-k="${j}" data-i="${i}" class="${i < c ? 'on' : ''}" aria-label="Set ${i + 1}">${i + 1}</button>`).join('')}</div>
-            <button class="note-pill has" data-a="vid" data-k="${j}" aria-label="Watch demo video">▶ Watch</button>
-            <span class="note-pill has ex-done-at"${doneAt ? '' : ' hidden'}>🕒 ${esc(doneAt)}</span>
-            ${hold ? `<button class="tmr-btn" data-a="holdTmr" data-s="${hold}" data-l="${esc(e[0])}">⏱ ${hold}s</button>` : ''}
+            <div class="ex-acts">
+              <button class="note-pill has" data-a="vid" data-k="${j}" aria-label="Watch demo video">▶ Watch</button>
+              ${hold ? `<button class="tmr-btn" data-a="holdTmr" data-s="${hold}" data-l="${esc(e[0])}">⏱ ${hold}s</button>` : ''}
+              <span class="note-pill has ex-done-at"${doneAt ? '' : ' hidden'}>🕒 ${esc(doneAt)}</span>
+            </div>
           </div>
         </div>
       </div>`;
@@ -1925,7 +1952,7 @@ function rtLinkInfo(r, day, wk = isoWeekKey()) {
     const tot = p.e.reduce((a, e) => a + e[1], 0);
     const dn = p.e.reduce((a, e, j) => a + Math.min(e[1], doneSrc[exKey(d, j, p)] || 0), 0);
     const done = tot > 0 && dn >= tot;
-    return { done, doneAt: done ? ((atSrc && atSrc[lk]) || '') : '', tab: 2, lbl: 'Exercise', status: done ? '🔗 Workout complete ✓' : `🔗 Exercise · ${dn}/${tot} sets` };
+    return { done, doneAt: done ? ((atSrc && atSrc[lk]) || '') : '', tab: 2, lbl: 'Exercise', status: done ? '🔗 Complete ✓' : `🔗 ${dn}/${tot} sets` };
   }
   if (r.link === 'sk_am' || r.link === 'sk_pm' || r.link === 'sk') {
     const allSk = skFor(d);
@@ -1933,7 +1960,7 @@ function rtLinkInfo(r, day, wk = isoWeekKey()) {
     const skD = skSrc[skKey(d, srcWk)] || [], tot = items.length, dn = items.filter(x => skD.includes(x.id)).length;
     const done = tot > 0 && dn >= tot;
     const lbl = r.link === 'sk_am' ? 'Morning Skincare' : r.link === 'sk_pm' ? 'Night Skincare' : 'Skincare';
-    return { done, doneAt: done ? ((atSrc && atSrc[lk]) || '') : '', tab: 1, lbl, status: !tot ? `🔗 ${lbl} · No steps` : (done ? `🔗 ${lbl} complete ✓` : `🔗 ${lbl} · ${dn}/${tot} steps`) };
+    return { done, doneAt: done ? ((atSrc && atSrc[lk]) || '') : '', tab: 1, lbl, status: !tot ? '🔗 No steps' : (done ? '🔗 Complete ✓' : `🔗 ${dn}/${tot} steps`) };
   }
   return null;
 }
@@ -1992,12 +2019,11 @@ function renderRoutine(fromRender = false) {
     return `<div class="rt-row ${isCur ? 'cur' : ''} ${past ? 'past' : ''}" data-rt="${r._chkId}">
       <div class="rt-time"><b>${f.t}</b><small>${f.ap}</small></div>
       <div class="rt-rail"><i></i></div>
-      <div class="rt-body">
+      <div class="rt-body" data-lp="rt" data-id="${r.id}" data-carry="${r._carry ? '1' : ''}">
         ${isCur ? '<span class="rt-flag">🎀 Now</span>' : ''}
         <span class="rt-ic">${esc(r.ic || '🌸')}</span>
-        <div class="nm" data-a="rtEdit" data-id="${r.id}"><span class="${isDone ? 'fin' : ''}">${esc(r.n)}</span>${r.note ? `<small class="tp">${esc(r.note)}</small>` : ''}${isCur ? `<div class="rt-prog"><i style="width:${pct}%"></i></div>` : ''}</div>
-        <div class="rt-acts">${chkBtn}<button class="x" data-a="rtDelRow" data-id="${r.id}" data-carry="${r._carry ? '1' : ''}" aria-label="Remove routine" style="margin-left:0">✕</button></div>
-        ${metaBits ? `<div class="rt-meta-row" data-a="rtEdit" data-id="${r.id}" style="cursor:pointer">${metaBits}</div>` : ''}
+        <div class="nm" data-a="rtEdit" data-id="${r.id}"><span class="${isDone ? 'fin' : ''}">${esc(r.n)}</span>${r.note ? `<small class="tp">${esc(r.note)}</small>` : ''}${metaBits ? `<div class="rt-meta-row">${metaBits}</div>` : ''}${isCur ? `<div class="rt-prog"><i style="width:${pct}%"></i></div>` : ''}</div>
+        ${chkBtn}
       </div>
     </div>`;
   };
@@ -2347,10 +2373,9 @@ function renderSkin(fromRender = false) {
   const rows = r => {
     const on = done.includes(r.id), dl = rtDayLbl(r.d);
     const sub = [r.note, dl].filter(Boolean).join(' · ');
-    return `<div class="row"><span class="rt-ic">${esc(r.ic || '🧴')}</span>
+    return `<div class="row" data-lp="sk" data-id="${r.id}"><span class="rt-ic">${esc(r.ic || '🧴')}</span>
       <div class="nm" data-a="skEdit" data-id="${r.id}" style="cursor:pointer"><span class="${on ? 'fin' : ''}" style="font-weight:700">${esc(r.n)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}</div>
-      <button class="chk ${on ? 'on' : ''}" data-a="skChk" data-id="${r.id}" aria-label="Mark done">${on ? '✓' : ''}</button>
-      <button class="x" data-a="skDelRow" data-id="${r.id}" aria-label="Remove skincare step" style="margin-left:0">✕</button></div>`;
+      <button class="chk ${on ? 'on' : ''}" data-a="skChk" data-id="${r.id}" aria-label="Mark done">${on ? '✓' : ''}</button></div>`;
   };
   const card = (t, title) => {
     const l = L.filter(r => r.t === t), doneCnt = l.filter(r => done.includes(r.id)).length;
@@ -2367,10 +2392,9 @@ function renderSkin(fromRender = false) {
     const on = wkDone.includes(r.id), dl = rtDayLbl(r.d);
     const isDue = r.d.length < 7 && r.d.includes(sel);
     const pref = [r.note, dl ? 'Preferred: ' + dl : 'Any day this week'].filter(Boolean).join(' · ');
-    return `<div class="row"><span class="rt-ic">${esc(r.ic || '🎭')}</span>
+    return `<div class="row" data-lp="sk" data-id="${r.id}"><span class="rt-ic">${esc(r.ic || '🎭')}</span>
       <div class="nm" data-a="skEdit" data-id="${r.id}" style="cursor:pointer"><span class="${on ? 'fin' : ''}" style="font-weight:700">${esc(r.n)}${isDue && !on ? `<span class="today-tag">${isToday ? 'Today' : WK[sel]}</span>` : ''}</span><small>${esc(pref)}</small></div>
-      <button class="chk ${on ? 'on' : ''}" data-a="skWkChk" data-id="${r.id}" aria-label="Mark weekly step done">${on ? '✓' : ''}</button>
-      <button class="x" data-a="skDelRow" data-id="${r.id}" aria-label="Remove skincare step" style="margin-left:0">✕</button></div>`;
+      <button class="chk ${on ? 'on' : ''}" data-a="skWkChk" data-id="${r.id}" aria-label="Mark weekly step done">${on ? '✓' : ''}</button></div>`;
   }).join('');
   $('#skweekly').innerHTML = `<h3><span>🌸 Weekly Care</span><span>${wkTot ? wkDn + ' / ' + wkTot : ''}</span></h3>` +
     (wkTot ? `<div class="m-bar" style="margin:4px 0 6px"><i style="width:${Math.round(wkDn / wkTot * 100)}%;background:linear-gradient(90deg,#6cd9bc,var(--ac))"></i></div>` + wkRows
@@ -2452,7 +2476,7 @@ $('#sv').onclick = () => {
 scrim.onclick = () => closeSheet();
 $('#vid').addEventListener('click', e => { if (e.target === $('#vid')) closeVid(); });
 addEventListener('keydown', e => {
-  if (e.key === 'Escape') { closeVid(); closeCfm(); if (isOpen) closeSheet(); }
+  if (e.key === 'Escape') { closeVid(); closeCfm(); closeCtx(); if (isOpen) closeSheet(); }
   if (e.key === 'Enter' && isOpen && document.activeElement && document.activeElement.tagName === 'INPUT' && document.activeElement.id !== 'fd_q' && !/^fn_/.test(document.activeElement.id)) $('#sv').click();
 });
 grab.addEventListener('pointerdown', e => {
@@ -2485,6 +2509,7 @@ grab.addEventListener('pointercancel', endSh);
 
 /* ---------- Global Click Actions ---------- */
 document.addEventListener('click', e => {
+  if (lpFired) { lpFired = false; e.preventDefault(); return; }
   const b = e.target.closest('[data-a]');
   if (!b) return;
   const a = b.dataset.a, i = +b.dataset.i;
@@ -2908,20 +2933,6 @@ document.addEventListener('click', e => {
     save(); renderSkin(); showToast(dir < 0 ? 'Moved up ↑' : 'Moved down ↓');
     return;
   }
-  if (a === 'skDelRow') {
-    const delId = b.dataset.id, idx = S.skin.findIndex(x => String(x.id) === String(delId));
-    if (idx < 0) return;
-    const removed = S.skin.splice(idx, 1)[0];
-    const doneBackup = JSON.parse(JSON.stringify(S.skdone || {}));
-    Object.keys(S.skdone).forEach(k => { S.skdone[k] = (S.skdone[k] || []).filter(x => String(x) !== String(delId)); });
-    syncAllLinkDoneAt(); save(); renderSkin(); renderRoutine(); updateGlowRing();
-    showToast('Removed ' + removed.n, () => {
-      S.skin.splice(Math.min(idx, S.skin.length), 0, removed);
-      S.skdone = doneBackup;
-      syncAllLinkDoneAt(); save(); renderSkin(); renderRoutine(); updateGlowRing();
-    });
-    return;
-  }
   if (a === 'rtStarter') {
     const st = RT_STARTERS[i];
     if (!st) return;
@@ -3024,30 +3035,6 @@ document.addEventListener('click', e => {
       Object.keys(S.rdone).forEach(k => { S.rdone[k] = (S.rdone[k] || []).filter(x => String(x) !== String(activeRt) && String(x) !== activeRt + '-c'); });
       Object.keys(S.rdoneAt || {}).forEach(k => { if (k.endsWith('-' + activeRt) || k.endsWith('-' + activeRt + '-c')) delete S.rdoneAt[k]; });
       save(); renderRoutine(); updateGlowRing(); closeSheet(); showToast('Routine deleted');
-    });
-    return;
-  }
-  if (a === 'rtDelRow') {
-    const delId = b.dataset.id, idx = S.routine.findIndex(x => String(x.id) === String(delId));
-    if (idx < 0) return;
-    const itemName = S.routine[idx].n;
-    const msg = b.dataset.carry === '1'
-      ? `"${itemName}" carries over from yesterday. Remove it from your schedule?`
-      : `Remove "${itemName}" from your routines?`;
-    askConfirm(msg, () => {
-      const curIdx = S.routine.findIndex(x => String(x.id) === String(delId));
-      if (curIdx < 0) return;
-      const removed = S.routine.splice(curIdx, 1)[0];
-      const doneBackup = JSON.parse(JSON.stringify(S.rdone || {})), atBackup = JSON.parse(JSON.stringify(S.rdoneAt || {}));
-      Object.keys(S.rdone).forEach(k => { S.rdone[k] = (S.rdone[k] || []).filter(x => String(x) !== String(delId) && String(x) !== delId + '-c'); });
-      Object.keys(S.rdoneAt || {}).forEach(k => { if (k.endsWith('-' + delId) || k.endsWith('-' + delId + '-c')) delete S.rdoneAt[k]; });
-      save(); renderRoutine(); updateGlowRing();
-      showToast('Removed ' + removed.n, () => {
-        S.routine.splice(Math.min(curIdx, S.routine.length), 0, removed);
-        S.rdone = doneBackup;
-        S.rdoneAt = atBackup;
-        save(); renderRoutine(); updateGlowRing();
-      });
     });
     return;
   }
@@ -3158,6 +3145,121 @@ document.addEventListener('click', e => {
   save();
   render();
 });
+
+/* Press-and-Hold Edit/Delete Menu on Routine, Skincare & Exercise Tiles */
+(function () {
+  const triggerLp = tile => {
+    const kind = tile.dataset.lp;
+    if (kind === 'rt') {
+      const delId = tile.dataset.id, r = S.routine.find(x => String(x.id) === String(delId));
+      if (!r) return;
+      openCtx(r.n,
+        () => { activeRt = r.id; rtEmo = r.ic || '🌸'; rtDays = [...r.d]; rtLink = r.link || ''; SH.rt.t = 'Edit routine'; openSheet('rt'); },
+        () => {
+          const msg = tile.dataset.carry === '1'
+            ? `"${r.n}" carries over from yesterday. Remove it from your schedule?`
+            : `Remove "${r.n}" from your routines?`;
+          askConfirm(msg, () => {
+            const curIdx = S.routine.findIndex(x => String(x.id) === String(delId));
+            if (curIdx < 0) return;
+            const removed = S.routine.splice(curIdx, 1)[0];
+            const doneBackup = JSON.parse(JSON.stringify(S.rdone || {})), atBackup = JSON.parse(JSON.stringify(S.rdoneAt || {}));
+            Object.keys(S.rdone).forEach(k => { S.rdone[k] = (S.rdone[k] || []).filter(x => String(x) !== String(delId) && String(x) !== delId + '-c'); });
+            Object.keys(S.rdoneAt || {}).forEach(k => { if (k.endsWith('-' + delId) || k.endsWith('-' + delId + '-c')) delete S.rdoneAt[k]; });
+            save(); renderRoutine(); updateGlowRing();
+            showToast('Removed ' + removed.n, () => {
+              S.routine.splice(Math.min(curIdx, S.routine.length), 0, removed);
+              S.rdone = doneBackup; S.rdoneAt = atBackup;
+              save(); renderRoutine(); updateGlowRing();
+            });
+          });
+        }
+      );
+    } else if (kind === 'sk') {
+      const delId = tile.dataset.id, r = S.skin.find(x => String(x.id) === String(delId));
+      if (!r) return;
+      openCtx(r.n,
+        () => { activeSk = r.id; skEmo = r.ic || '🧴'; skWhen = r.t; skDays = [...r.d]; SH.sk.t = 'Edit skincare step 🌸'; openSheet('sk'); },
+        () => {
+          askConfirm(`Remove "${r.n}" from skincare?`, () => {
+            const idx = S.skin.findIndex(x => String(x.id) === String(delId));
+            if (idx < 0) return;
+            const removed = S.skin.splice(idx, 1)[0];
+            const doneBackup = JSON.parse(JSON.stringify(S.skdone || {}));
+            Object.keys(S.skdone).forEach(k => { S.skdone[k] = (S.skdone[k] || []).filter(x => String(x) !== String(delId)); });
+            syncAllLinkDoneAt(); save(); renderSkin(); renderRoutine(); updateGlowRing();
+            showToast('Removed ' + removed.n, () => {
+              S.skin.splice(Math.min(idx, S.skin.length), 0, removed);
+              S.skdone = doneBackup;
+              syncAllLinkDoneAt(); save(); renderSkin(); renderRoutine(); updateGlowRing();
+            });
+          });
+        }
+      );
+    } else if (kind === 'ex') {
+      const exIdx = +tile.dataset.k, D = getRawPlan(S.pd), ex = D.e[exIdx];
+      if (!ex) return;
+      openCtx(ex[0],
+        () => { activeExIdx = exIdx; exSyncOn = S.pd < 3; SH.ex.t = 'Edit Exercise 💪'; openSheet('ex'); },
+        () => {
+          const pair = S.pd < 3 ? EX_PAIR[S.pd] : null;
+          askConfirm('Delete "' + ex[0] + '" from ' + WK[S.pd] + (pair != null ? ' & ' + WK[pair] : '') + '?', () => {
+            const delDay = (dayIdx, plan) => {
+              if (exIdx < 0 || exIdx >= plan.e.length) return;
+              plan.e.splice(exIdx, 1);
+              const newDone = {}, newDoneAt = {};
+              plan.e.forEach((_, idx) => {
+                const oldIdx = idx >= exIdx ? idx + 1 : idx;
+                if (S.done[dayIdx + '-' + oldIdx]) newDone[idx] = S.done[dayIdx + '-' + oldIdx];
+                if (S.doneAt[dayIdx + '-' + oldIdx]) newDoneAt[idx] = S.doneAt[dayIdx + '-' + oldIdx];
+              });
+              Object.keys(S.done).forEach(k => { if (k.startsWith(dayIdx + '-')) delete S.done[k]; });
+              Object.keys(S.doneAt).forEach(k => { if (k.startsWith(dayIdx + '-')) delete S.doneAt[k]; });
+              Object.keys(newDone).forEach(idx => S.done[dayIdx + '-' + idx] = newDone[idx]);
+              Object.keys(newDoneAt).forEach(idx => S.doneAt[dayIdx + '-' + idx] = newDoneAt[idx]);
+            };
+            delDay(S.pd, ensurePlan(S.pd));
+            syncLinkDoneAt(S.pd);
+            if (pair != null) { delDay(pair, ensurePlan(pair)); syncLinkDoneAt(pair); }
+            save(); render(); showToast('Exercise removed 🗑️');
+          });
+        }
+      );
+    }
+  };
+  let lp = null;
+  const cancelLp = () => { if (lp) { clearTimeout(lp.tm); lp = null; } };
+  document.addEventListener('pointerdown', e => {
+    if (e.button && e.button !== 0) return;
+    if (e.target.closest('.chk,.sets button,.note-pill,.tmr-btn')) return;
+    const tile = e.target.closest('[data-lp]');
+    if (!tile) return;
+    cancelLp();
+    lp = {
+      id: e.pointerId, x: e.clientX, y: e.clientY,
+      tm: setTimeout(() => {
+        lp = null;
+        lpFired = true;
+        vib(18);
+        triggerLp(tile);
+        setTimeout(() => { lpFired = false; }, 350);
+      }, 450)
+    };
+  }, { passive: true });
+  document.addEventListener('pointermove', e => {
+    if (!lp || e.pointerId !== lp.id) return;
+    if (Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > 10) cancelLp();
+  }, { passive: true });
+  document.addEventListener('pointerup', cancelLp, { passive: true });
+  document.addEventListener('pointercancel', cancelLp, { passive: true });
+  document.addEventListener('contextmenu', e => {
+    const tile = e.target.closest('[data-lp]');
+    if (!tile || e.target.closest('.chk,.sets button,.note-pill,.tmr-btn')) return;
+    e.preventDefault();
+    cancelLp();
+    triggerLp(tile);
+  });
+})();
 
 /* Squishy Press Feedback */
 document.addEventListener('pointerdown', e => {

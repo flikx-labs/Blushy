@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&amp;family=Nunito:wght@600;700;800&amp;display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./styles.css?v=70">
+<link rel="stylesheet" href="./styles.css?v=71">
 </head>
 <body>
 <!-- Toast Notification -->
@@ -261,6 +261,18 @@
   </div>
 </div>
 
+<!-- Press-and-Hold Edit/Delete Menu -->
+<div id="ctx" aria-hidden="true" inert>
+  <div class="cfm-card ctx-card" role="dialog" aria-modal="true" aria-labelledby="ctx-t">
+    <p class="cfm-msg" id="ctx-t">Options</p>
+    <div class="ctx-btns">
+      <button type="button" class="ed" id="ctx-ed">✎ Edit</button>
+      <button type="button" class="del" id="ctx-del">🗑 Delete</button>
+      <button type="button" id="ctx-no">Cancel</button>
+    </div>
+  </div>
+</div>
+
 <!-- Exercise Video Modal -->
 <div id="vid" aria-hidden="true">
   <div class="vid-card" role="dialog" aria-modal="true" aria-labelledby="vid-t">
@@ -438,7 +450,7 @@
   <button class="add" id="sv" style="width:100%;margin:4px 0 0">Save</button>
 </div>
 
-<script src="./foods.js?v=70" defer></script>
-<script src="./app.js?v=70" defer></script>
+<script src="./foods.js?v=71" defer></script>
+<script src="./app.js?v=71" defer></script>
 </body>
 </html>
