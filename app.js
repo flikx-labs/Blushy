@@ -1,4 +1,4 @@
-const APP_VER = 'v78';
+const APP_VER = 'v79';
 const nowTime12 = () => { const n = new Date(), h = n.getHours(); return ((h % 12) || 12) + ':' + String(n.getMinutes()).padStart(2, '0') + ' ' + (h >= 12 ? 'PM' : 'AM'); };
 const $ = s => document.querySelector(s),
       RM = matchMedia('(prefers-reduced-motion:reduce)');
@@ -453,31 +453,30 @@ function tickTmr() {
   if (TMR.mode === 'pace') {
     const now = Date.now();
     if (now < TMR.next) return;
-    if (TMR.prep > 0) {
-      TMR.prep--;
+    let tone = 0, done = false;
+    while (now >= TMR.next) {
       if (TMR.prep > 0) {
-        TMR.next = now + 1000;
-        updTmr();
-        tick(520);
+        TMR.prep--;
+        if (TMR.prep > 0) { TMR.next += 1000; tone = 520; }
+        else { TMR.rep = 1; TMR.next += TMR.pace * 1000; tone = 740; }
+      } else if (TMR.rep < TMR.tot) {
+        TMR.rep++;
+        TMR.next += TMR.pace * 1000;
+        tone = 740;
       } else {
-        TMR.rep = 1;
-        TMR.next = now + TMR.pace * 1000;
-        updTmr();
-        tick(740);
+        done = true;
+        break;
       }
-      return;
     }
-    if (TMR.rep < TMR.tot) {
-      TMR.rep++;
-      TMR.next = now + TMR.pace * 1000;
-      updTmr();
-      tick(740);
-    } else {
+    if (done) {
       clearInterval(TMR.iv);
-      TMR.run = 0; TMR.rem = 0; wakeOff();
+      TMR.run = 0; TMR.rem = 0; TMR.left = 0; wakeOff();
       updTmr();
       $('#tlbl').textContent = '✨ Set complete!';
       beep();
+    } else {
+      updTmr();
+      if (tone) tick(tone);
     }
     return;
   }
@@ -511,6 +510,7 @@ function startPace(reps, secPerRep, lbl) {
   TMR.rep = 0;
   TMR.prep = 3;
   TMR.rem = 1;
+  TMR.left = 0;
   TMR.lbl = lbl || 'Rep Counter';
   TMR.run = 1;
   TMR.next = Date.now() + 1000;
@@ -538,7 +538,7 @@ function updTmr() {
 }
 function stopTmr() {
   clearInterval(TMR.iv);
-  TMR.run = 0; wakeOff();
+  TMR.run = 0; TMR.rem = 0; TMR.left = 0; TMR.mode = 'timer'; wakeOff();
   $('#tbar').classList.remove('on'); if ($('#pet-dock')) $('#pet-dock').classList.remove('lift'); if (typeof petSyncPos === 'function') petSyncPos();
 }
 
@@ -1831,9 +1831,11 @@ function petSay(msg, tab = -1, emo = '') {
     petRenderDock();
     clearTimeout(petEmoTm);
     petEmoTm = setTimeout(() => { petTempMood = ''; petRenderDock(); }, emo === 'excited' ? 4200 : 3200);
-    btn.classList.remove('joy'); void btn.offsetWidth; btn.classList.add('joy');
-    const r = btn.getBoundingClientRect();
-    burst(r.left + r.width / 2, r.top + 8);
+    if (!btn.classList.contains('drag')) {
+      btn.classList.remove('joy'); void btn.offsetWidth; btn.classList.add('joy');
+      const r = btn.getBoundingClientRect();
+      burst(r.left + r.width / 2, r.top + 8);
+    }
   }
 }
 
@@ -2379,7 +2381,7 @@ document.addEventListener('click', e => {
   const d = e.target.closest && e.target.closest('#cyp-en .en-d:not([disabled])');
   if (d && e.detail === 0) cyEnApply(d.dataset.d, cyEnSel.has(d.dataset.d) ? 'del' : 'add');
 });
-addEventListener('keydown', e => { if (e.key === 'Escape' && cypOn && !$('#cfm').classList.contains('on')) { if (enOpen) cyEnClose(); else cypClose(); } });
+addEventListener('keydown', e => { if (e.key === 'Escape' && cypOn && !$('#cfm').classList.contains('on') && !$('#ctx').classList.contains('on') && !$('#vid').classList.contains('on')) { if (enOpen) cyEnClose(); else cypClose(); } });
 
 SH.rt = {
   t: 'New routine',
@@ -3161,7 +3163,7 @@ document.addEventListener('click', e => {
     if (TMR.mode === 'pace') {
       const step = (+b.dataset.d) > 0 ? 0.5 : -0.5;
       TMR.pace = clamp(Math.round((TMR.pace + step) * 10) / 10, 1.5, 8);
-      if (TMR.run && TMR.prep === 0) TMR.next = Math.min(TMR.next, Date.now() + TMR.pace * 1000);
+      if (TMR.prep === 0) { if (TMR.run) TMR.next = Math.min(TMR.next, Date.now() + TMR.pace * 1000); else if (TMR.left > 0) TMR.left = Math.min(TMR.left, TMR.pace * 1000); }
       updTmr();
       return;
     }
@@ -3398,9 +3400,11 @@ addEventListener('resize', () => {
 });
 
 let mdSaveTm = 0;
+function flushMdSave() { if (mdSaveTm) { clearTimeout(mdSaveTm); mdSaveTm = 0; save(); } }
 document.addEventListener('focusout', e => {
-  if (e.target && e.target.id === 'md_note' && mdSaveTm) { clearTimeout(mdSaveTm); mdSaveTm = 0; save(); }
+  if (e.target && e.target.id === 'md_note') flushMdSave();
 });
+addEventListener('pagehide', flushMdSave);
 document.addEventListener('input', e => {
   if (e.target && e.target.id === 'md_note') {
     const day = e.target.dataset.d != null ? +e.target.dataset.d : wd();
@@ -3470,7 +3474,7 @@ petRenderDock();
 petScheduleLife();
 setTimeout(() => { if (!document.hidden) { const n = petNudge(); petSay(n.msg, n.tab, false); } }, 2200);
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) return;
+  if (document.hidden) { flushMdSave(); return; }
   tickTmr();
   if (TMR.run) wakeOn();
   if (roll()) { save(); render(); }
@@ -3702,7 +3706,7 @@ let petDragged = false, petSyncPos = () => {};
     if (!splashDone) { onSplashDone.push(schedule); return; }
     timer = setTimeout(() => { timer = null; if (!pop && !isStandalone() && !isInstalled()) openPop(); }, 350);
   }
-  addEventListener('keydown', e => { if (e.key === 'Escape' && pop) closePop(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && pop && !$('#cfm').classList.contains('on') && !$('#ctx').classList.contains('on')) closePop(); });
   if (pbtn) pbtn.addEventListener('click', doInstall);
   addEventListener('beforeinstallprompt', e => {
     e.preventDefault(); deferred = e; setInstalled(false); refresh();
