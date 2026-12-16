@@ -1,4 +1,4 @@
-const APP_VER = 'v71';
+const APP_VER = 'v73';
 const nowTime12 = () => { const n = new Date(), h = n.getHours(); return ((h % 12) || 12) + ':' + String(n.getMinutes()).padStart(2, '0') + ' ' + (h >= 12 ? 'PM' : 'AM'); };
 const $ = s => document.querySelector(s),
       RM = matchMedia('(prefers-reduced-motion:reduce)');
@@ -16,6 +16,7 @@ function askConfirm(msg, onYes) {
   if (!el) return;
   $('#cfm-msg').textContent = msg;
   cfmCb = onYes;
+  el.inert = false;
   el.classList.add('on');
   el.setAttribute('aria-hidden', 'false');
 }
@@ -24,6 +25,7 @@ function closeCfm() {
   if (!el) return;
   el.classList.remove('on');
   el.setAttribute('aria-hidden', 'true');
+  el.inert = true;
   cfmCb = null;
 }
 $('#cfm-no').onclick = closeCfm;
@@ -239,10 +241,9 @@ function roll() {
   return changed;
 }
 
-/* 3 Switchable Kawaii Pastel Palettes */
+/* 2 Switchable Kawaii Pastel Palettes */
 const PALS = [
   ['strawberry', '🍓 Strawberry Milk'],
-  ['peach', '🍑 Peach Cream'],
   ['lavender', '💜 Lavender Cloud']
 ];
 
@@ -255,7 +256,7 @@ function applyPalette(p) {
     document.documentElement.setAttribute('data-palette', p);
   }
   const m = document.querySelector('meta[name="theme-color"]');
-  if (m) m.content = ({ peach: '#fff6f0', lavender: '#f8f4ff' })[S.palette] || '#fff3f7';
+  if (m) m.content = S.palette === 'lavender' ? '#f8f4ff' : '#fff3f7';
 }
 applyPalette(S.palette);
 
@@ -317,6 +318,7 @@ function openVid(name, customYt) {
       '?autoplay=1&rel=0&playsinline=1&modestbranding=1&iv_load_policy=3&loop=1&playlist=' + id +
       '&origin=' + encodeURIComponent(location.origin);
   $('#vid-l').href = $('#vid-l2').href = (customYt ? 'https://www.youtube.com/watch?v=' : 'https://www.youtube.com/shorts/') + id;
+  $('#vid').inert = false;
   $('#vid').classList.add('on');
   $('#vid').setAttribute('aria-hidden', 'false');
 }
@@ -325,6 +327,7 @@ function closeVid() {
   if (!v) return;
   v.classList.remove('on');
   v.setAttribute('aria-hidden', 'true');
+  v.inert = true;
   $('#vid-f').src = 'about:blank';
 }
 
@@ -571,19 +574,23 @@ function render() {
             hold = e[4] || 0,
             kc = kps(e[0], e[6]),
             doneAt = (all && S.doneAt && S.doneAt[k]) || '';
+      const donePill = `<span class="note-pill has ex-done-at"${doneAt ? '' : ' hidden'}>🕒 ${esc(doneAt)}</span>`;
       return `<div class="row" data-ex-row="${j}"${gentleOn ? '' : ` data-lp="ex" data-k="${j}"`}>
-        <button class="chk ${all ? 'on' : ''}" data-a="exAll" data-k="${j}" aria-label="Toggle all sets">${all ? '✓' : ''}</button>
-        <div class="nm">
-          ${gentleOn ? `<div class="ex-head"><span class="ex-title ${all ? 'fin' : ''}" style="font-weight:700">${esc(e[0])}</span></div>` : `<div class="ex-head" data-a="exEdit" data-k="${j}" role="button" tabindex="0" aria-label="Edit ${esc(e[0])}"><span class="ex-title ${all ? 'fin' : ''}" style="font-weight:700">${esc(e[0])}</span><span class="ex-ed">✎</span></div>`}
-          <small class="ex-meta">${esc(e[2])} · <b>🔥 ~${kc * e[1]} kcal</b></small>
-          ${e[3] ? `<small class="tp">${esc(e[3])}</small>` : ''}
-          <div class="sets-wrap">
-            <div class="sets">${Array.from({ length: e[1] }, (_, i) => `<button data-a="s" data-k="${j}" data-i="${i}" class="${i < c ? 'on' : ''}" aria-label="Set ${i + 1}">${i + 1}</button>`).join('')}</div>
-            <div class="ex-acts">
-              <button class="note-pill has" data-a="vid" data-k="${j}" aria-label="Watch demo video">▶ Watch</button>
-              ${hold ? `<button class="tmr-btn" data-a="holdTmr" data-s="${hold}" data-l="${esc(e[0])}">⏱ ${hold}s</button>` : ''}
-              <span class="note-pill has ex-done-at"${doneAt ? '' : ' hidden'}>🕒 ${esc(doneAt)}</span>
-            </div>
+        <div class="ex-top">
+          <button class="chk ${all ? 'on' : ''}" data-a="exAll" data-k="${j}" aria-label="Toggle all sets">${all ? '✓' : ''}</button>
+          <div class="nm">
+            ${gentleOn
+              ? `<div class="ex-head"><span class="ex-title ${all ? 'fin' : ''}" style="font-weight:700">${esc(e[0])}</span>${donePill}</div>`
+              : `<div class="ex-head" data-a="exEdit" data-k="${j}" role="button" tabindex="0" aria-label="Edit ${esc(e[0])}"><span class="ex-title ${all ? 'fin' : ''}" style="font-weight:700">${esc(e[0])}</span><span class="ex-head-r">${donePill}<span class="ex-ed">✎</span></span></div>`}
+            <small class="ex-meta">${esc(e[2])} · <b>🔥 ~${kc * e[1]} kcal</b></small>
+            ${e[3] ? `<small class="tp">${esc(e[3])}</small>` : ''}
+          </div>
+        </div>
+        <div class="sets-wrap">
+          <div class="sets">${Array.from({ length: e[1] }, (_, i) => `<button data-a="s" data-k="${j}" data-i="${i}" class="${i < c ? 'on' : ''}" aria-label="Set ${i + 1}">${i + 1}</button>`).join('')}</div>
+          <div class="ex-acts">
+            <button class="note-pill has" data-a="vid" data-k="${j}" aria-label="Watch demo video">▶ Watch</button>
+            ${hold ? `<button class="tmr-btn" data-a="holdTmr" data-s="${hold}" data-l="${esc(e[0])}">⏱ ${hold}s</button>` : ''}
           </div>
         </div>
       </div>`;
@@ -2476,7 +2483,7 @@ $('#sv').onclick = () => {
 scrim.onclick = () => closeSheet();
 $('#vid').addEventListener('click', e => { if (e.target === $('#vid')) closeVid(); });
 addEventListener('keydown', e => {
-  if (e.key === 'Escape') { closeVid(); closeCfm(); closeCtx(); if (isOpen) closeSheet(); }
+  if (e.key === 'Escape') { if ($('#cfm').classList.contains('on')) closeCfm(); else if ($('#ctx').classList.contains('on')) closeCtx(); else if ($('#vid').classList.contains('on')) closeVid(); else if (isOpen) closeSheet(); }
   if (e.key === 'Enter' && isOpen && document.activeElement && document.activeElement.tagName === 'INPUT' && document.activeElement.id !== 'fd_q' && !/^fn_/.test(document.activeElement.id)) $('#sv').click();
 });
 grab.addEventListener('pointerdown', e => {
@@ -3227,8 +3234,12 @@ document.addEventListener('click', e => {
       );
     }
   };
-  let lp = null;
+  let lp = null, lpClearTm = 0;
   const cancelLp = () => { if (lp) { clearTimeout(lp.tm); lp = null; } };
+  const releaseLp = () => {
+    cancelLp();
+    if (lpFired) { clearTimeout(lpClearTm); lpClearTm = setTimeout(() => { lpFired = false; }, 250); }
+  };
   document.addEventListener('pointerdown', e => {
     if (e.button && e.button !== 0) return;
     if (e.target.closest('.chk,.sets button,.note-pill,.tmr-btn')) return;
@@ -3239,10 +3250,10 @@ document.addEventListener('click', e => {
       id: e.pointerId, x: e.clientX, y: e.clientY,
       tm: setTimeout(() => {
         lp = null;
+        clearTimeout(lpClearTm);
         lpFired = true;
         vib(18);
         triggerLp(tile);
-        setTimeout(() => { lpFired = false; }, 350);
       }, 450)
     };
   }, { passive: true });
@@ -3250,8 +3261,8 @@ document.addEventListener('click', e => {
     if (!lp || e.pointerId !== lp.id) return;
     if (Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > 10) cancelLp();
   }, { passive: true });
-  document.addEventListener('pointerup', cancelLp, { passive: true });
-  document.addEventListener('pointercancel', cancelLp, { passive: true });
+  document.addEventListener('pointerup', releaseLp, { passive: true });
+  document.addEventListener('pointercancel', releaseLp, { passive: true });
   document.addEventListener('contextmenu', e => {
     const tile = e.target.closest('[data-lp]');
     if (!tile || e.target.closest('.chk,.sets button,.note-pill,.tmr-btn')) return;
